@@ -32,7 +32,7 @@ connectDB();
 connectCloudinary();
 
 // ── CORS ─────────────────────────────────────────────────────
-// Frontend (radhanaenterprises.com.np) is on a different domain from the
+// Frontend (radhana.com.np) is on a different domain from the
 // backend (onrender.com), so we must explicitly allow that origin with
 // credentials so cross-domain cookies work correctly.
 const allowedOrigins = [

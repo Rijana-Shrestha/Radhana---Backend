@@ -10,21 +10,15 @@ const config = {
   appUrl,
   frontendUrl,
   PORT: process.env.PORT || 5000,
-  MONGODB_URL:
-    process.env.MONGODB_URL ||
-    "mongodb://radhanaDB:radhanaDBuser@ac-mowzjya-shard-00-00.rqj0ckw.mongodb.net:27017,ac-mowzjya-shard-00-01.rqj0ckw.mongodb.net:27017,ac-mowzjya-shard-00-02.rqj0ckw.mongodb.net:27017/?ssl=true&replicaSet=atlas-140lv9-shard-0&authSource=admin&appName=Cluster0",
-  jwtSecret: process.env.JWT_SECRET || "radhana_secret_key",
+  MONGODB_URL: process.env.MONGODB_URL,
+  jwtSecret: process.env.JWT_SECRET,
   cloudinary: {
-    cloudName: process.env.CLOUDINARY_CLOUD_NAME || "dbzmbhrsc",
-    apiKey: process.env.CLOUDINARY_API_KEY || "843111676667755",
-    apiSecret:
-      process.env.CLOUDINARY_API_SECRET || "ohEBwzyrzDhXE3LPYltExYxlwTc",
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+    apiKey: process.env.CLOUDINARY_API_KEY,
+    apiSecret: process.env.CLOUDINARY_API_SECRET,
   },
-  googleClientId:
-    process.env.GOOGLE_CLIENT_ID ||
-    "699930166750-2ifl12usok3o4munn1vhl5d0udtt75je.apps.googleusercontent.com",
-  googleClientSecret:
-    process.env.GOOGLE_CLIENT_SECRET || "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",
+  googleClientId: process.env.GOOGLE_CLIENT_ID,
+  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
 
   khalti: {
     apiKey: process.env.KHALTI_API_KEY || "",
@@ -38,27 +32,17 @@ const config = {
   fonepay: {
     merchantId: process.env.FONEPAY_MERCHANT_ID || "",
     secretKey: process.env.FONEPAY_SECRET_KEY || "",
-    // Web payment portal (NOT the Dynamic QR URL)
-    // Sandbox: https://dev-clientapi.fonepay.com
-    // Production: https://clientapi.fonepay.com
     pgUrl: process.env.FONEPAY_PG_URL || "https://dev-clientapi.fonepay.com",
-    // Must include /#/ for hash routing
     returnUrl:
       process.env.FONEPAY_RETURN_URL ||
       `${frontendUrl}/#/payment/fonepay-verify`,
   },
 
-  // ── Fonepay Intent / Dynamic QR (V1.9) ──────────────────────────────────
-  // Different credentials from the old PG redirect flow.
-  // Fonepay provides: username, password, terminalId, RSA private key.
   fonepayIntent: {
     username: process.env.FONEPAY_INTENT_USERNAME || "",
     password: process.env.FONEPAY_INTENT_PASSWORD || "",
     terminalId: process.env.FONEPAY_INTENT_TERMINAL_ID || "",
-    // RSA private key — Base64 encoded, WITHOUT PEM headers (per Fonepay spec)
-    // In Render: paste just the raw Base64 string, no -----BEGIN PRIVATE KEY----- headers
     privateKey: process.env.FONEPAY_INTENT_PRIVATE_KEY || "",
-    // CORRECT UAT URL (from Postman collection)
     baseUrl:
       process.env.FONEPAY_INTENT_BASE_URL ||
       "https://dev-external-gateway-new.fonepay.com/merchantThirdparty",
@@ -66,7 +50,7 @@ const config = {
   },
 
   emailApiKey: process.env.EMAIL_API_KEY || "",
-  adminEmail: process.env.ADMIN_EMAIL || "radhanaart@gmail.com",
+  adminEmail: process.env.ADMIN_EMAIL || "",
 };
 
 export default config;
