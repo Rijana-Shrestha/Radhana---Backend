@@ -38,6 +38,41 @@ const getOwnOrder = async (orderId, user) => {
   return order;
 };
 
+const getFonepayPayment = async (order, referenceLabel) => {
+  if (!order.payment)
+    throw {
+      statusCode: 400,
+      message: "No payment record found for this order.",
+    };
+
+  const paymentId = order.payment._id || order.payment;
+  const payment = await Payment.findById(paymentId);
+
+  if (!payment || payment.method !== "fonepay")
+    throw { statusCode: 400, message: "Fonepay payment record not found." };
+
+  if (!payment.fonepayRef || payment.fonepayRef !== referenceLabel)
+    throw { statusCode: 400, message: "Payment reference does not match this order." };
+
+  return payment;
+};
+
+const assertRequestedAmountMatches = (statusData, payment) => {
+  const requestedAmount = Number(statusData.requestedAmount);
+  const expectedAmount = Number(payment.amount);
+
+  if (
+    !Number.isFinite(requestedAmount) ||
+    !Number.isFinite(expectedAmount) ||
+    Math.round(requestedAmount * 100) !== Math.round(expectedAmount * 100)
+  ) {
+    throw {
+      statusCode: 400,
+      message: "Fonepay payment amount does not match the order total.",
+    };
+  }
+};
+
 // ── 1. Initiate — create Payment record + generate QR ────────────────────────
 const initiateIntentPayment = async (orderId, user) => {
   const order = await getOwnOrder(orderId, user);
@@ -89,14 +124,8 @@ const verifyAndFinalizePayment = async (
   user,
 ) => {
   const order = await getOwnOrder(orderId, user);
-
-  if (!order.payment)
-    throw {
-      statusCode: 400,
-      message: "No payment record found for this order.",
-    };
-
-  const paymentId = order.payment._id || order.payment;
+  const payment = await getFonepayPayment(order, referenceLabel);
+  const paymentId = payment._id;
 
   // Optional: quick check of WebSocket payload before calling status API
   if (websocketPayload) {
@@ -117,9 +146,12 @@ const verifyAndFinalizePayment = async (
     }
   }
 
+  if (payment.status === PAYMENT_STATUS_COMPLETED)
+    throw { statusCode: 409, message: "This payment has already been processed." };
+
   // Authoritative check via Fonepay status API
   const statusData = await fonepayIntentService.checkPaymentStatus({
-    referenceLabel,
+    referenceLabel: payment.fonepayRef,
     terminalId: null, // fonepayIntentService reads from config
   });
 
@@ -133,6 +165,8 @@ const verifyAndFinalizePayment = async (
       message: `Fonepay: ${statusData.paymentStatus} — ${statusData.paymentMessage}`,
     };
   }
+
+  assertRequestedAmountMatches(statusData, payment);
 
   // All checks passed — use the shared finalizePayment from orderService
   // This ensures identical invoice generation, order status, fraud guard
@@ -155,20 +189,18 @@ const verifyAndFinalizePayment = async (
 // ── 3. Poll status — fallback if WebSocket doesn't fire ──────────────────────
 const checkAndFinalizeIfPaid = async (orderId, referenceLabel, user) => {
   const order = await getOwnOrder(orderId, user);
-
-  if (!order.payment)
-    throw { statusCode: 400, message: "No payment record for this order." };
+  const payment = await getFonepayPayment(order, referenceLabel);
 
   // Already done — return early (idempotent)
-  const existing = await Payment.findById(order.payment._id || order.payment);
-  if (existing?.status === PAYMENT_STATUS_COMPLETED)
+  if (payment.status === PAYMENT_STATUS_COMPLETED)
     return { paymentStatus: "success", alreadyFinalized: true };
 
   const statusData = await fonepayIntentService.checkPaymentStatus({
-    referenceLabel,
+    referenceLabel: payment.fonepayRef,
   });
 
   if (statusData.paymentStatus?.toLowerCase() === "success") {
+    assertRequestedAmountMatches(statusData, payment);
     await verifyAndFinalizePayment(orderId, referenceLabel, null, user);
     return { paymentStatus: "success", message: "Payment finalized." };
   }

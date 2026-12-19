@@ -50,6 +50,7 @@ const config = {
   },
 
   emailApiKey: process.env.EMAIL_API_KEY || "",
+  emailFrom: process.env.EMAIL_FROM || "Radhana Art <info@radhana.com.np>",
   adminEmail: process.env.ADMIN_EMAIL || "",
 };
 

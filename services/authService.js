@@ -51,15 +51,20 @@ const register = async (data) => {
     isVerified: false,
   });
 
-  // Send verification email — failure rolls back user creation
+  // Send verification email — keep the unverified account so it can be retried
   try {
     await sendVerificationEmail(created);
   } catch (err) {
-    // Delete the user so they can try again
-    await User.findByIdAndDelete(created._id);
+    console.error(
+      "Verification email error:",
+      err?.message || err?.name || "Unknown email provider error",
+    );
     throw {
-      statusCode: 500,
-      message: "Failed to send verification email. Please try again.",
+      statusCode: 503,
+      message:
+        "Account created, but the verification email could not be sent. Use Resend Verification Email.",
+      accountCreated: true,
+      email: created.email,
     };
   }
 

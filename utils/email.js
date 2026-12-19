@@ -176,11 +176,11 @@ export const templates = {
 async function sendEmail(recipient, { subject, html, body }) {
   if (!config.emailApiKey) {
     throw new Error(
-      "EMAIL_API_KEY is not set. Add it to your .env file:\nEMAIL_API_KEY=re_xxxxxxxxx",
+      "EMAIL_API_KEY is not configured.",
     );
   }
   const { data, error } = await resend.emails.send({
-    from: `${BRAND.name} <info@radhana.com.np>`,
+    from: config.emailFrom,
     to: [recipient],
     subject,
     html: html || body,
